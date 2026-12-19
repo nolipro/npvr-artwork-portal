@@ -6,6 +6,8 @@ fichiers `catalog.xml` et vider le cache des miniatures depuis un navigateur.
 
 [English README](README.md)
 
+![Portail Artwork NextPVR montrant la bibliothèque et le panneau de détail avec les boutons de remplacement](docs/screenshot.jpg)
+
 ## Auto-hébergement uniquement
 
 Il n’existe **aucune instance partagée, centrale ou hébergée** de ce portail. Le projet ne fournit
@@ -278,6 +280,7 @@ public/i18n.js       dictionnaires FR/EN client, bascule de langue et liaison au
 test/                tests unitaires et d’intégration (node --test)
 Dockerfile           image Node 22 + ImageMagick
 compose.yaml         exemple de pile Docker Compose
+docs/screenshot.jpg  capture d’écran de démonstration du README
 ```
 
 ## Licence

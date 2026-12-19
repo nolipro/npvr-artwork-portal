@@ -9,6 +9,8 @@ files and clear the thumbnail cache from a browser.
 > The web interface is available in **French and English**. Issues and pull requests (including new
 > translations) are welcome.
 
+![NextPVR Artwork Portal showing the library and the artwork details panel with replace controls](docs/screenshot.jpg)
+
 ## Self-hosted only
 
 There is **no shared, central, or hosted instance** of this portal. The project does not provide a
@@ -270,6 +272,7 @@ public/i18n.js       client-side FR/EN dictionaries, language switch and DOM bin
 test/                unit and integration tests (node --test)
 Dockerfile           Node 22 + ImageMagick image
 compose.yaml         example Docker Compose stack
+docs/screenshot.jpg  demo screenshot used in the README
 ```
 
 ## License
