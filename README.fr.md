@@ -6,6 +6,19 @@ fichiers `catalog.xml` et vider le cache des miniatures depuis un navigateur.
 
 [English README](README.md)
 
+## Auto-hébergement uniquement
+
+Il n’existe **aucune instance partagée, centrale ou hébergée** de ce portail. Le projet ne fournit
+ni service public, ni comptes, ni serveur de démonstration : chaque utilisateur installe et fait
+tourner le portail sur sa propre machine, son NAS ou son serveur, avec sa propre configuration
+NextPVR.
+
+Exposer votre instance sous un nom de domaine est **optionnel** et de votre seule responsabilité ;
+voir [Option : utiliser votre propre nom de domaine](#option--utiliser-votre-propre-nom-de-domaine).
+
+Ce dépôt ne contient que le code source du portail. Il n’inclut ni ne référence de page d’accueil
+personnelle, de tableau de bord ou de raccourci/tuile vers l’instance de quelqu’un d’autre.
+
 ## Fonctionnalités
 
 - **Vue d’ensemble** : scan de `media/shows`, liste des œuvres avec affiche, fanart, paysage et
@@ -85,6 +98,26 @@ de l’API web de NextPVR et ne demande pas d’arrêter NextPVR.
 Le portail écoute sur `127.0.0.1` par défaut. Pour y accéder depuis d’autres appareils, placez-le
 derrière un reverse proxy HTTPS (Caddy, Nginx, Traefik, Cloudflare Tunnel…) ou un VPN. Ne
 l’exposez pas directement sur Internet en HTTP clair.
+
+### Option : utiliser votre propre nom de domaine
+
+Faire tourner le portail sur `http://127.0.0.1:8787` (ou sur votre réseau local) suffit. Pour y
+accéder via votre propre nom de domaine, gardez le processus Node lié à `127.0.0.1` et placez un
+reverse proxy HTTPS ou un tunnel devant lui. Par exemple avec [Caddy](https://caddyserver.com/) :
+
+```caddyfile
+art.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+Caddy obtient automatiquement un certificat reconnu et transmet `X-Forwarded-Proto: https`, ce qui
+fait marquer le cookie de session comme `Secure` par le portail. Faites pointer l’enregistrement DNS
+de `art.example.com` vers votre reverse proxy, ou utilisez un tunnel comme Cloudflare Tunnel.
+N’exposez jamais directement le port 8787.
+
+`NPVR_PUBLIC_URL` n’a rien à voir : elle ne définit que le lien vers votre interface NextPVR, pas
+l’adresse du portail lui-même.
 
 ## Installation native
 

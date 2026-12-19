@@ -9,6 +9,18 @@ files and clear the thumbnail cache from a browser.
 > The web interface is available in **French and English**. Issues and pull requests (including new
 > translations) are welcome.
 
+## Self-hosted only
+
+There is **no shared, central, or hosted instance** of this portal. The project does not provide a
+public service, user accounts, or a demo server: every user runs the portal on their own machine,
+NAS, or server, against their own NextPVR configuration.
+
+Exposing your instance under a domain name is **optional** and entirely your responsibility; see
+[Optional: use your own domain](#optional-use-your-own-domain).
+
+This repository contains only the portal source code. It does not include or link to any personal
+homepage, dashboard, or shortcut/tile to someone else's instance.
+
 ## Features
 
 - **Library overview**: scans `media/shows` and lists every show with its poster, fanart, landscape
@@ -86,6 +98,25 @@ and does not require stopping NextPVR.
 The portal listens on `127.0.0.1` by default. For access from other devices, put it behind an HTTPS
 reverse proxy (Caddy, Nginx, Traefik, Cloudflare Tunnel…) or a VPN. Do not expose it directly to the
 internet over plain HTTP.
+
+### Optional: use your own domain
+
+Running the portal at `http://127.0.0.1:8787` (or on your LAN) is enough. If you want to reach it
+through your own domain name, keep the Node process bound to `127.0.0.1` and place an HTTPS reverse
+proxy or tunnel in front of it. For example, with [Caddy](https://caddyserver.com/):
+
+```caddyfile
+art.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+Caddy obtains a trusted certificate automatically and forwards `X-Forwarded-Proto: https`, which
+makes the portal mark its session cookie `Secure`. Point the DNS record for `art.example.com` at
+your reverse proxy, or use a tunnel such as Cloudflare Tunnel. Never publish port 8787 directly.
+
+`NPVR_PUBLIC_URL` is unrelated: it only sets the link to your NextPVR web UI, not the portal's own
+address.
 
 ## Native install
 
