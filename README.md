@@ -6,7 +6,8 @@ files and clear the thumbnail cache from a browser.
 
 [Version française du README](README.fr.md)
 
-> The web interface is in French. Issues and pull requests (including translations) are welcome.
+> The web interface is available in **French and English**. Issues and pull requests (including new
+> translations) are welcome.
 
 ## Features
 
@@ -27,6 +28,9 @@ files and clear the thumbnail cache from a browser.
   `catalog.xml`) into `artwork-portal-backups/` with a `manifest.json`.
 - **Security**: password protected (scrypt hash, signed HttpOnly cookie, login rate limit), CSRF
   protection, no npm dependencies.
+- **Bilingual interface (FR/EN)**: the UI follows the browser language on first visit, can be
+  switched at any time from the login screen or top bar, and remembers the choice. API error
+  messages are localized as well.
 - **Runs anywhere Node.js runs**: Docker image included (with ImageMagick), or native on macOS,
   Linux and Windows.
 
@@ -112,7 +116,8 @@ Use a service manager (systemd, launchd, Windows Task Scheduler) to start the se
 | `PORT` | `8787` | HTTP listen port. |
 | `NPVR_CONFIG` | `/config` | Path, on the portal's machine/container, to the NextPVR config directory. |
 | `NPVR_CONTAINER_SHOWS` | `/config/media/shows` | Path prefix written into `catalog.xml` (`<Poster>`, `<FanArt>`, `<Landscape>`, `<Banner>`), i.e. the path NextPVR itself uses. |
-| `NPVR_PUBLIC_URL` | *(empty)* | Optional public URL of your NextPVR web UI. Enables the "Ouvrir NextPVR" buttons. |
+| `NPVR_PUBLIC_URL` | *(empty)* | Optional public URL of your NextPVR web UI. Enables the "Open NextPVR" / "Ouvrir NextPVR" buttons. |
+| `PORTAL_LANG` | system locale, fallback `en` | Language (`fr` or `en`) for server logs and CLI messages. The web UI follows the user's browser/choice instead. |
 | `PORTAL_DATA_DIR` | `./data` | Portal state: `auth.json` (password hash) and temporary uploads. |
 | `PORTAL_CACHE_DIR` | `./cache` | Portal thumbnail cache. Safe to delete. |
 | `MAX_UPLOAD_MB` | `25` | Maximum upload / URL import size in MB. |
@@ -192,6 +197,8 @@ Backups live inside the NextPVR config folder and are ignored by NextPVR.
 
 All endpoints except `/api/login`, `/api/logout` and `/api/me` require the session cookie.
 `POST`/`PUT` endpoints also require the `X-Portal-Action: 1` header.
+Error messages are returned in the request language: send `X-Portal-Lang: fr` or `en`
+(falls back to `Accept-Language`, then `fr`).
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -217,15 +224,18 @@ npm test
 ```
 
 The test suite uses the built-in Node.js test runner (no dependencies) and covers image signature
-detection, XML catalog handling, auth, scan/catalog/backup logic and an HTTP end-to-end test.
+detection, XML catalog handling, auth, scan/catalog/backup logic, French/English dictionaries and
+language selection, and an HTTP end-to-end test (including localized FR/EN responses).
 
 ```text
 server.js            HTTP server, router, auth gate, static files
 lib/util.js          image detection/conversion/thumbnails, XML helpers, atomic writes
 lib/auth.js          scrypt password, signed session cookie, rate limit
+lib/i18n.js          server-side FR/EN messages (logs, CLI, API errors)
 lib/library.js       directory scan, search/filter, artwork/thumbnail serving, cache clearing
 lib/mutations.js     upload, URL import, delete, catalog updates, backups
-public/              French web UI (HTML/CSS/JS, no build step)
+public/              bilingual FR/EN web UI (HTML/CSS/JS, no build step)
+public/i18n.js       client-side FR/EN dictionaries, language switch and DOM binding
 test/                unit and integration tests (node --test)
 Dockerfile           Node 22 + ImageMagick image
 compose.yaml         example Docker Compose stack

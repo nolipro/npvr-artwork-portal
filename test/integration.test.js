@@ -43,12 +43,19 @@ test('serveur HTTP : auth, statut, protection CSRF, catalogue', async () => {
     NPVR_PUBLIC_URL: '',
     PORTAL_DATA_DIR: dataDir,
     PORTAL_CACHE_DIR: cacheDir,
+    PORTAL_LANG: 'fr',
   };
   const base = `http://127.0.0.1:${port}`;
 
   const cli = spawnSync(process.execPath, ['server.js', '--set-password', PASSWORD], { cwd: ROOT, env, encoding: 'utf8' });
   assert.equal(cli.status, 0, cli.stderr);
   assert.match(cli.stdout, /Mot de passe enregistré/);
+
+  // CLI en anglais via PORTAL_LANG
+  const helpEn = spawnSync(process.execPath, ['server.js', '--help'], { cwd: ROOT, env: { ...env, PORTAL_LANG: 'en' }, encoding: 'utf8' });
+  assert.equal(helpEn.status, 0, helpEn.stderr);
+  assert.match(helpEn.stdout, /Usage: node server\.js/);
+  assert.match(helpEn.stdout, /PORTAL_LANG/);
 
   const child = spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
@@ -67,19 +74,27 @@ test('serveur HTTP : auth, statut, protection CSRF, catalogue', async () => {
     // Page d'accueil neutre (aucune URL personnelle codée en dur)
     const html = await (await fetch(`${base}/`)).text();
     assert.match(html, /Gestion des artworks NextPVR/);
+    assert.match(html, /data-lang-toggle/);
+    assert.match(html, /src="\/i18n\.js"/);
     assert.doesNotMatch(html, /href="https?:\/\//);
+
+    // Script de traduction servi
+    const i18nScript = await fetch(`${base}/i18n.js`);
+    assert.equal(i18nScript.status, 200);
+    assert.match(await i18nScript.text(), /npvr_portal_lang/);
 
     // État non connecté
     const me = await (await fetch(`${base}/api/me`)).json();
     assert.equal(me.authed, false);
     assert.equal(me.configured, true);
 
-    // Mauvais mot de passe
+    // Mauvais mot de passe (message anglais via X-Portal-Lang)
     const bad = await fetch(`${base}/api/login`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Portal-Lang': 'en' },
       body: JSON.stringify({ password: 'incorrect-password' }),
     });
     assert.equal(bad.status, 401);
+    assert.equal((await bad.json()).error, 'Incorrect password');
 
     // Connexion
     const login = await fetch(`${base}/api/login`, {
@@ -116,16 +131,35 @@ test('serveur HTTP : auth, statut, protection CSRF, catalogue', async () => {
     });
     assert.equal(noCsrf.status, 403);
 
-    // Création de catalog.xml via API
+    // Import URL sans URL : erreur localisée en anglais
+    const missingUrl = await fetch(`${base}/api/art/from-url`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie, 'X-Portal-Action': '1', 'X-Portal-Lang': 'en' },
+      body: JSON.stringify({ base: 'Demo_12345678', kind: 'poster', url: '' }),
+    });
+    assert.equal(missingUrl.status, 400);
+    assert.equal((await missingUrl.json()).error, 'Missing URL');
+
+    // Création de catalog.xml via API (message anglais)
     const createRes = await fetch(`${base}/api/catalog`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', cookie, 'X-Portal-Action': '1' },
+      headers: { 'Content-Type': 'application/json', cookie, 'X-Portal-Action': '1', 'X-Portal-Lang': 'en' },
       body: JSON.stringify({ base: 'Demo_12345678', action: 'create' }),
     });
     assert.equal(createRes.status, 200);
     const created = await createRes.json();
     assert.equal(created.ok, true);
+    assert.equal(created.message, 'Minimal catalog.xml created');
     assert.equal(fs.existsSync(path.join(showsDir, 'Demo_12345678-catalog.xml')), true);
+
+    // Même action en français via Accept-Language : conflit localisé
+    const againRes = await fetch(`${base}/api/catalog`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie, 'X-Portal-Action': '1', 'Accept-Language': 'fr-FR,fr;q=0.9' },
+      body: JSON.stringify({ base: 'Demo_12345678', action: 'create' }),
+    });
+    assert.equal(againRes.status, 409);
+    assert.match((await againRes.json()).error, /existe déjà/);
 
     // Déconnexion : le cookie de session est effacé côté navigateur
     const logout = await fetch(`${base}/api/logout`, { method: 'POST', headers: { cookie, 'X-Portal-Action': '1' } });

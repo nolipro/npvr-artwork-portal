@@ -25,6 +25,9 @@ fichiers `catalog.xml` et vider le cache des miniatures depuis un navigateur.
   (et le `catalog.xml`) dans `artwork-portal-backups/` avec un `manifest.json`.
 - **Sécurité** : accès protégé par mot de passe (hash scrypt, cookie HttpOnly signé, limitation des
   tentatives), protection CSRF, aucune dépendance npm.
+- **Interface bilingue (FR/EN)** : l’interface suit la langue du navigateur à la première visite,
+  peut être basculée à tout moment depuis l’écran de connexion ou la barre supérieure, et mémorise
+  le choix. Les messages d’erreur de l’API sont localisés eux aussi.
 - **Multiplateforme** : image Docker incluse (avec ImageMagick), ou installation native sur macOS,
   Linux et Windows.
 
@@ -113,7 +116,8 @@ démarrer le serveur au boot.
 | `PORT` | `8787` | Port d’écoute HTTP. |
 | `NPVR_CONFIG` | `/config` | Chemin, sur la machine/le conteneur du portail, du dossier de configuration NextPVR. |
 | `NPVR_CONTAINER_SHOWS` | `/config/media/shows` | Préfixe écrit dans `catalog.xml` (`<Poster>`, `<FanArt>`, `<Landscape>`, `<Banner>`), c’est-à-dire le chemin tel que vu par NextPVR. |
-| `NPVR_PUBLIC_URL` | *(vide)* | URL publique optionnelle de l’interface NextPVR. Active les boutons « Ouvrir NextPVR ». |
+| `NPVR_PUBLIC_URL` | *(vide)* | URL publique optionnelle de l’interface NextPVR. Active les boutons « Ouvrir NextPVR » / « Open NextPVR ». |
+| `PORTAL_LANG` | locale système, sinon `en` | Langue (`fr` ou `en`) des journaux serveur et des messages CLI. L’interface web suit le navigateur/choix de l’utilisateur. |
 | `PORTAL_DATA_DIR` | `./data` | Données du portail : `auth.json` (hash du mot de passe) et fichiers temporaires. |
 | `PORTAL_CACHE_DIR` | `./cache` | Cache local des miniatures. Supprimable sans risque. |
 | `MAX_UPLOAD_MB` | `25` | Taille maximale d’un upload ou d’un import par URL, en Mo. |
@@ -198,6 +202,8 @@ Les sauvegardes se trouvent dans le dossier de configuration NextPVR, qui les ig
 
 Tous les endpoints sauf `/api/login`, `/api/logout` et `/api/me` exigent le cookie de session. Les
 endpoints `POST`/`PUT` exigent aussi l’en-tête `X-Portal-Action: 1`.
+Les messages d’erreur sont renvoyés dans la langue de la requête : envoyez `X-Portal-Lang: fr` ou
+`en` (sinon `Accept-Language` est utilisé, puis `fr` par défaut).
 
 | Méthode | Endpoint | Description |
 |---|---|---|
@@ -224,15 +230,18 @@ npm test
 
 La suite de tests utilise le lanceur de tests intégré à Node.js (aucune dépendance) et couvre la
 détection des signatures d’images, la manipulation XML des catalog, l’authentification, le scan,
-les catalog/sauvegardes et un test HTTP de bout en bout.
+les catalog/sauvegardes, les dictionnaires français/anglais et le choix de langue, ainsi qu’un test
+HTTP de bout en bout (réponses localisées FR/EN incluses).
 
 ```text
 server.js            serveur HTTP, routeur, authentification, fichiers statiques
 lib/util.js          détection/conversion/miniatures d’images, XML, écritures atomiques
 lib/auth.js          mot de passe scrypt, cookie de session signé, limitation des tentatives
+lib/i18n.js          messages serveur FR/EN (journaux, CLI, erreurs API)
 lib/library.js       scan du dossier, recherche/filtres, envoi des artworks/miniatures, cache
 lib/mutations.js     upload, import URL, suppression, mise à jour des catalog, sauvegardes
-public/              interface web française (HTML/CSS/JS, sans build)
+public/              interface web bilingue FR/EN (HTML/CSS/JS, sans build)
+public/i18n.js       dictionnaires FR/EN client, bascule de langue et liaison au DOM
 test/                tests unitaires et d’intégration (node --test)
 Dockerfile           image Node 22 + ImageMagick
 compose.yaml         exemple de pile Docker Compose

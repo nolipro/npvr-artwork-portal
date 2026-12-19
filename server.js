@@ -6,6 +6,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { HttpError } = require('./lib/util');
+const { t, translate, langFromRequest, runWithLang, systemLang } = require('./lib/i18n');
 const { createAuth } = require('./lib/auth');
 const { createLibrary } = require('./lib/library');
 const { createMutations } = require('./lib/mutations');
@@ -32,6 +33,11 @@ const config = {
   backupKeep: Math.max(5, Number(process.env.BACKUP_KEEP) || 80),
 };
 
+// Logs and CLI output follow PORTAL_LANG / system locale, not the client request language.
+function logT(key, vars) {
+  return translate(systemLang(process.env), key, vars);
+}
+
 const auth = createAuth({ authFile: AUTH_FILE, dataDir: DATA_DIR });
 const lib = createLibrary(config, CACHE_DIR);
 const mutations = createMutations(config, lib, CACHE_DIR, DATA_DIR);
@@ -45,6 +51,7 @@ const BASE_HEADERS = {
 const STATIC_FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/i18n.js': ['i18n.js', 'application/javascript; charset=utf-8'],
   '/common.js': ['common.js', 'application/javascript; charset=utf-8'],
   '/detail.js': ['detail.js', 'application/javascript; charset=utf-8'],
   '/app.js': ['app.js', 'application/javascript; charset=utf-8'],
@@ -56,16 +63,16 @@ const STATIC_FILES = {
 
 async function cliSetPassword(pw) {
   if (!pw) {
-    console.error('Usage : node server.js --set-password "<mot de passe>"  (10 caractères minimum)');
+    console.error(t('cli.setPassword.missing'));
     process.exit(1);
   }
   try {
     await auth.setPassword(pw);
-    console.log(`Mot de passe enregistré dans ${AUTH_FILE}`);
-    console.log('Pris en compte immédiatement par le portail s’il tourne déjà (aucun redémarrage nécessaire).');
+    console.log(t('cli.setPassword.saved', { file: AUTH_FILE }));
+    console.log(t('cli.setPassword.immediate'));
     process.exit(0);
   } catch (e) {
-    console.error('Erreur : ' + e.message);
+    console.error(t('cli.error', { message: e.message }));
     process.exit(1);
   }
 }
@@ -99,7 +106,7 @@ function readBody(req, limit, tooLargeMessage) {
       if (done) return;
       size += c.length;
       if (size > limit) {
-        fail(new HttpError(413, tooLargeMessage || 'Contenu trop volumineux'));
+        fail(new HttpError(413, tooLargeMessage || t('http.tooLarge')));
         return;
       }
       chunks.push(c);
@@ -110,7 +117,7 @@ function readBody(req, limit, tooLargeMessage) {
       resolve(Buffer.concat(chunks));
     });
     req.on('error', fail);
-    req.on('aborted', () => fail(new HttpError(400, 'Requête interrompue')));
+    req.on('aborted', () => fail(new HttpError(400, t('http.aborted'))));
   });
 }
 
@@ -121,29 +128,29 @@ async function readJson(req) {
     const v = JSON.parse(buf.toString('utf8'));
     return v && typeof v === 'object' ? v : {};
   } catch (_) {
-    throw new HttpError(400, 'JSON invalide');
+    throw new HttpError(400, t('http.invalidJson'));
   }
 }
 
 function checkCsrf(req) {
-  if (req.headers['x-portal-action'] !== '1') throw new HttpError(403, 'Requête refusée (en-tête de protection manquant)');
+  if (req.headers['x-portal-action'] !== '1') throw new HttpError(403, t('http.csrfMissing'));
   const origin = req.headers.origin;
   if (origin) {
     let host = null;
     try { host = new URL(origin).host; } catch (_) { host = null; }
-    if (host !== req.headers.host) throw new HttpError(403, 'Origine non autorisée');
+    if (host !== req.headers.host) throw new HttpError(403, t('http.badOrigin'));
   }
 }
 
 function requireAuth(req) {
-  if (!auth.isAuthed(req)) throw new HttpError(401, 'Authentification requise');
+  if (!auth.isAuthed(req)) throw new HttpError(401, t('http.authRequired'));
 }
 
 // ---------- API handlers ----------
 
 async function handleLogin(req, res) {
   if (!auth.readAuth()) {
-    throw new HttpError(503, 'Aucun mot de passe configuré. Exécutez : node server.js --set-password "<mot de passe>"');
+    throw new HttpError(503, t('auth.noPasswordConfigured'));
   }
   const ip = auth.clientIp(req);
   const entry = auth.checkRate(ip);
@@ -152,12 +159,12 @@ async function handleLogin(req, res) {
   await new Promise((r) => setTimeout(r, 250));
   if (!pw || !auth.verifyPassword(pw)) {
     entry.count++;
-    console.warn(`[auth] échec de connexion depuis ${ip} (${entry.count}/10)`);
-    throw new HttpError(401, 'Mot de passe incorrect');
+    console.warn(logT('log.badLogin', { ip, count: entry.count }));
+    throw new HttpError(401, t('auth.incorrectPassword'));
   }
   auth.attempts.delete(ip);
   res.setHeader('Set-Cookie', auth.sessionCookie(req));
-  console.log(`[auth] connexion réussie depuis ${ip}`);
+  console.log(logT('log.goodLogin', { ip }));
   return sendJson(res, 200, { ok: true });
 }
 
@@ -207,49 +214,51 @@ async function handleApi(req, res, url, p) {
     if (p === '/api/shows') return sendJson(res, 200, await lib.handleShows(url));
     if (p === '/api/show') return sendJson(res, 200, await lib.handleShow(url));
     if (p === '/api/art') return lib.serveArt(req, res, url);
-    throw new HttpError(404, 'Endpoint inconnu');
+    throw new HttpError(404, t('error.unknownEndpoint'));
   }
 
   if (method === 'POST') {
     checkCsrf(req);
     if (p === '/api/art') {
       const declared = Number(req.headers['content-length'] || 0);
+      const maxMb = Math.round(config.maxUploadBytes / 1048576);
+      const tooLarge = t('mut.fileTooLarge', { mb: maxMb });
       if (declared && declared > config.maxUploadBytes) {
-        throw new HttpError(413, `Fichier trop volumineux (max ${Math.round(config.maxUploadBytes / 1048576)} Mo)`);
+        throw new HttpError(413, tooLarge);
       }
-      const buf = await readBody(req, config.maxUploadBytes, `Fichier trop volumineux (max ${Math.round(config.maxUploadBytes / 1048576)} Mo)`);
+      const buf = await readBody(req, config.maxUploadBytes, tooLarge);
       const base = url.searchParams.get('base') || '';
       const kind = url.searchParams.get('kind') || '';
       const result = await mutations.handleUpload(req, url, buf);
-      console.log(`[upload] ${base} (${kind}) ${buf.length} octets → ${result.message}${result.catalogUpdated ? ' + catalog' : ''}`);
+      console.log(`[upload] ${base} (${kind}) ${buf.length} ${logT('log.bytes')} → ${logT(result.messageKey)}${result.catalogUpdated ? ' + catalog' : ''}`);
       return sendJson(res, 200, result);
     }
     if (p === '/api/art/from-url') {
       const body = await readJson(req);
       const result = await mutations.handleImportUrl(body);
-      console.log(`[import-url] ${body.base} (${body.kind}) ← ${String(body.url || '').slice(0, 160)} → ${result.message}`);
+      console.log(`[import-url] ${body.base} (${body.kind}) ← ${String(body.url || '').slice(0, 160)} → ${logT(result.messageKey)}`);
       return sendJson(res, 200, result);
     }
     if (p === '/api/art/delete') {
       const result = await mutations.handleDeleteArt(await readJson(req));
-      console.log(`[delete-art] ${result.show ? result.show.base : '(dernier fichier supprimé)'}`);
+      console.log(`[delete-art] ${result.show ? result.show.base : logT('log.lastFileDeleted')}`);
       return sendJson(res, 200, result);
     }
     if (p === '/api/catalog') {
       const body = await readJson(req);
       const result = await mutations.handleCatalog(body);
-      console.log(`[catalog:${body.action}] ${body.base} → ${result.message}`);
+      console.log(`[catalog:${body.action}] ${body.base} → ${logT(result.messageKey, result.messageVars)}`);
       return sendJson(res, 200, result);
     }
     if (p === '/api/cache/clear') {
       const result = await lib.handleClearCache();
-      console.log(`[cache] ${result.message}`);
+      console.log(`[cache] ${logT(result.messageKey, result.messageVars)}`);
       return sendJson(res, 200, result);
     }
-    throw new HttpError(404, 'Endpoint inconnu');
+    throw new HttpError(404, t('error.unknownEndpoint'));
   }
 
-  throw new HttpError(405, 'Méthode non autorisée');
+  throw new HttpError(405, t('error.methodNotAllowed'));
 }
 
 async function serveStatic(req, res, p) {
@@ -273,7 +282,7 @@ async function serveStatic(req, res, p) {
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const started = Date.now();
   let url;
   try {
@@ -286,8 +295,8 @@ const server = http.createServer(async (req, res) => {
     else await serveStatic(req, res, url.pathname);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
-    const message = e instanceof HttpError ? e.message : 'Erreur interne du serveur';
-    if (status >= 500) console.error(`[erreur] ${req.method} ${url.pathname} :`, e);
+    const message = e instanceof HttpError ? e.message : t('error.internal');
+    if (status >= 500) console.error('[error]', req.method, url.pathname, e);
     if (!res.headersSent) {
       if (status === 413) res.setHeader('Connection', 'close');
       sendJson(res, status, { error: message });
@@ -301,6 +310,10 @@ const server = http.createServer(async (req, res) => {
       if (res.statusCode >= 400) console.warn(`[http] ${m} ${url.pathname} → ${res.statusCode} (${Date.now() - started} ms)`);
     }
   }
+}
+
+const server = http.createServer((req, res) => {
+  runWithLang(langFromRequest(req), () => handleRequest(req, res));
 });
 
 server.on('clientError', (err, socket) => {
@@ -316,24 +329,22 @@ async function main() {
     return;
   }
   if (args[0] === '--help' || args[0] === '-h') {
-    console.log('Usage : node server.js  |  node server.js --set-password "<mot de passe>"');
-    console.log(`[portal] Variables : HOST (127.0.0.1), PORT (8787), NPVR_CONFIG (/config), NPVR_CONTAINER_SHOWS (/config/media/shows),`);
-    console.log('            NPVR_PUBLIC_URL (optionnel, lien « Ouvrir NextPVR »), MAX_UPLOAD_MB (25), BACKUP_KEEP (80),');
-    console.log('            PORTAL_DATA_DIR (./data), PORTAL_CACHE_DIR (./cache), COOKIE_SECURE (0/1)');
+    console.log(t('cli.usage'));
+    console.log(`[portal] ${t('cli.help.vars')}`);
     process.exit(0);
   }
   await fsp.mkdir(DATA_DIR, { recursive: true, mode: 0o700 }).catch(() => {});
   await fsp.mkdir(path.join(CACHE_DIR, 'thumbs'), { recursive: true }).catch(() => {});
   if (!auth.readAuth()) {
-    console.warn(`[auth] Aucun mot de passe configuré (${AUTH_FILE}).`);
-    console.warn('[auth] Le portail répondra mais la connexion sera impossible tant que vous n’aurez pas lancé :');
-    console.warn('[auth]   node server.js --set-password "<mot de passe>"');
+    console.warn(`[auth] ${t('log.noPassword1', { file: AUTH_FILE })}`);
+    console.warn(`[auth] ${t('log.noPassword2')}`);
+    console.warn(`[auth]   ${t('log.noPassword3')}`);
   }
   server.listen(config.port, config.host, () => {
-    console.log(`[portal] Artwork Portal v${VERSION} démarré sur http://${config.host}:${config.port}`);
-    console.log(`[portal] media/shows : ${config.showsDir}`);
-    console.log(`[portal] sauvegardes : ${config.backupDir}`);
-    console.log(`[portal] NextPVR     : ${config.nextpvrUrl || '(lien non défini)'}`);
+    console.log(`[portal] ${t('log.started', { version: VERSION, host: config.host, port: config.port })}`);
+    console.log(`[portal] ${t('log.showsDir', { dir: config.showsDir })}`);
+    console.log(`[portal] ${t('log.backupDir', { dir: config.backupDir })}`);
+    console.log(`[portal] ${t('log.nextpvrUrl', { url: config.nextpvrUrl || t('log.linkUnset') })}`);
   });
 }
 
@@ -342,6 +353,8 @@ process.on('SIGINT', () => { server.close(() => process.exit(0)); setTimeout(() 
 process.on('uncaughtException', (e) => { console.error('[uncaught]', e); });
 process.on('unhandledRejection', (e) => { console.error('[unhandled]', e); });
 
-if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) {
+  runWithLang(systemLang(process.env), () => main().catch((e) => { console.error(e); process.exit(1); }));
+}
 
 module.exports = { config, server };

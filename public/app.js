@@ -1,7 +1,8 @@
 'use strict';
 
 (function (P) {
-  const { $, esc, KINDS, KIND_META, fmtBytes, fmtNum, thumbUrl, toast, confirmDialog, state } = P;
+  const { $, esc, KINDS, KIND_META, fmtBytes, fmtNum, thumbUrl, toast, confirmDialog, state, t } = P;
+  const I18n = window.I18n;
 
   const els = {
     loginView: $('#loginView'), loginForm: $('#loginForm'), loginPassword: $('#loginPassword'),
@@ -13,11 +14,11 @@
   };
 
   const FILTERS = [
-    { id: 'all', stat: 'shows', label: 'Toutes' },
-    { id: 'incomplete', stat: 'incomplete', label: 'Incomplètes', cls: 'chip-warn' },
-    { id: 'no-poster', stat: 'missingPoster', label: 'Sans affiche', cls: 'chip-warn' },
-    { id: 'suspect', stat: 'suspectShows', label: 'Images suspectes', cls: 'chip-bad' },
-    { id: 'no-catalog', stat: 'noCatalog', label: 'Sans catalog', cls: 'chip-info' },
+    { id: 'all', stat: 'shows', labelKey: 'filter.all' },
+    { id: 'incomplete', stat: 'incomplete', labelKey: 'filter.incomplete', cls: 'chip-warn' },
+    { id: 'no-poster', stat: 'missingPoster', labelKey: 'filter.noPoster', cls: 'chip-warn' },
+    { id: 'suspect', stat: 'suspectShows', labelKey: 'filter.suspect', cls: 'chip-bad' },
+    { id: 'no-catalog', stat: 'noCatalog', labelKey: 'filter.noCatalog', cls: 'chip-info' },
   ];
 
   function initialOf(title) {
@@ -27,13 +28,15 @@
 
   // ---------- auth / vues ----------
 
-  function showLogin(message) {
+  function showLogin(message, errorKey) {
     if (window.Detail && window.Detail.isOpen()) window.Detail.close();
     state.authed = false;
     els.mainView.classList.add('hidden');
     els.loginView.classList.remove('hidden');
     if (message) {
       els.loginError.textContent = message;
+      if (errorKey) els.loginError.dataset.i18nKey = errorKey;
+      else delete els.loginError.dataset.i18nKey;
       els.loginError.classList.remove('hidden');
     }
     setTimeout(() => { try { els.loginPassword.focus(); } catch (_) { /* ignore */ } }, 30);
@@ -72,12 +75,16 @@
 
   // ---------- liste ----------
 
+  let showsSeq = 0;
+
   async function loadShows(opts = {}) {
+    const my = ++showsSeq;
     els.grid.classList.add('loading');
     const params = new URLSearchParams({ q: state.q, filter: state.filter, sort: state.sort, page: String(state.page) });
     if (opts.refresh) params.set('refresh', '1');
     try {
       const data = await P.api(`/api/shows?${params.toString()}`);
+      if (my !== showsSeq) return;
       state.items = data.items;
       state.stats = data.stats;
       state.total = data.total;
@@ -88,9 +95,10 @@
       renderPager();
       renderMeta();
     } catch (e) {
+      if (my !== showsSeq) return;
       if (state.authed) toast(e.message, 'error');
     } finally {
-      els.grid.classList.remove('loading');
+      if (my === showsSeq) els.grid.classList.remove('loading');
     }
   }
 
@@ -99,7 +107,7 @@
     els.stats.innerHTML = FILTERS.map((f) => {
       const active = state.filter === f.id;
       return `<button type="button" class="chip ${f.cls || ''} ${active ? 'active' : ''}" data-filter="${f.id}" aria-pressed="${active}">
-        <span>${esc(f.label)}</span><span class="num">${fmtNum(s[f.stat] || 0)}</span>
+        <span>${esc(t(f.labelKey))}</span><span class="num">${fmtNum(s[f.stat] || 0)}</span>
       </button>`;
     }).join('');
   }
@@ -107,24 +115,25 @@
   function cardHtml(s) {
     const missingMain = s.missing.filter((k) => k !== 'banner');
     const flags = [];
-    if (s.suspect.length) flags.push('<span class="flag flag-warn" title="Image suspecte (&lt; 2 Ko)">!</span>');
-    if (!s.hasCatalog) flags.push('<span class="flag flag-cat" title="catalog.xml absent">cat</span>');
+    if (s.suspect.length) flags.push(`<span class="flag flag-warn" title="${esc(t('app.flag.suspect'))}">!</span>`);
+    if (!s.hasCatalog) flags.push(`<span class="flag flag-cat" title="${esc(t('app.flag.noCatalog'))}">cat</span>`);
     let statusTxt = 'OK';
-    if (missingMain.length) statusTxt = `${missingMain.length} manq.`;
-    else if (s.suspect.length) statusTxt = 'suspecte';
-    else if (!s.hasCatalog) statusTxt = 'sans cat.';
+    if (missingMain.length) statusTxt = t('app.status.missing', { n: missingMain.length });
+    else if (s.suspect.length) statusTxt = t('app.status.suspect');
+    else if (!s.hasCatalog) statusTxt = t('app.status.noCatalog');
     const poster = s.arts.poster;
     const posterHtml = poster
-      ? `<img loading="lazy" decoding="async" src="${thumbUrl(s.base, 'poster', poster.mtimeMs)}" alt="Affiche de ${esc(s.title)}">`
-      : `<div class="no-poster"><span>${esc(initialOf(s.title))}</span><small>Pas d’affiche</small></div>`;
+      ? `<img loading="lazy" decoding="async" src="${thumbUrl(s.base, 'poster', poster.mtimeMs)}" alt="${esc(t('app.posterAlt', { title: s.title }))}">`
+      : `<div class="no-poster"><span>${esc(initialOf(s.title))}</span><small>${esc(t('app.noPoster'))}</small></div>`;
     const dots = KINDS.map((k) => {
       const a = s.arts[k];
       const cls = a ? (a.suspect ? 'dot-suspect' : 'dot-on') : 'dot-off';
-      const t = `${KIND_META[k].label} : ${a ? (a.suspect ? 'suspecte' : 'présente') : 'manquante'}`;
-      return `<span class="dot ${cls}" title="${esc(t)}">${KIND_META[k].label[0]}</span>`;
+      const stateTxt = a ? (a.suspect ? t('common.suspect') : t('common.present')) : t('common.missing');
+      const tip = `${KIND_META[k].label}${t('common.colon')}${stateTxt}`;
+      return `<span class="dot ${cls}" title="${esc(tip)}">${KIND_META[k].label[0]}</span>`;
     }).join('');
     const hasIssue = missingMain.length > 0 || s.suspect.length > 0 || !s.hasCatalog;
-    return `<article class="card ${hasIssue ? 'has-issue' : ''}" data-base="${esc(s.base)}" tabindex="0" role="button" aria-label="${esc(s.title)} — voir les artworks">
+    return `<article class="card ${hasIssue ? 'has-issue' : ''}" data-base="${esc(s.base)}" tabindex="0" role="button" aria-label="${esc(t('app.cardAria', { title: s.title }))}">
       <div class="card-poster">${posterHtml}<div class="card-flags">${flags.join('')}</div></div>
       <div class="card-body">
         <h3 class="card-title" title="${esc(s.title)}">${esc(s.title)}</h3>
@@ -135,7 +144,7 @@
 
   function renderGrid() {
     const total = state.total;
-    els.resultCount.textContent = total ? `${fmtNum(total)} œuvre${total > 1 ? 's' : ''}` : '';
+    els.resultCount.textContent = total ? t('app.resultCount', { n: fmtNum(total), s: total > 1 ? 's' : '' }) : '';
     if (!state.items.length) {
       els.grid.innerHTML = '';
       els.empty.classList.remove('hidden');
@@ -167,13 +176,13 @@
     const nums = pageNumbers(state.page, state.pages).map((n) => {
       if (n === '…') return '<span class="dots">…</span>';
       const active = n === state.page;
-      return `<button type="button" data-page="${n}" class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="Page ${n}">${n}</button>`;
+      return `<button type="button" data-page="${n}" class="${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="${esc(t('app.pageAria', { n }))}">${n}</button>`;
     }).join('');
     els.pager.innerHTML = `
-      <button type="button" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} aria-label="Page précédente">← Précédent</button>
+      <button type="button" data-page="${state.page - 1}" ${state.page <= 1 ? 'disabled' : ''} aria-label="${esc(t('app.prevPageAria'))}">${esc(t('app.prevPage'))}</button>
       ${nums}
-      <button type="button" data-page="${state.page + 1}" ${state.page >= state.pages ? 'disabled' : ''} aria-label="Page suivante">Suivant →</button>
-      <div class="pager-info">Page ${state.page} sur ${state.pages} · ${fmtNum(state.total)} œuvre${state.total > 1 ? 's' : ''}</div>`;
+      <button type="button" data-page="${state.page + 1}" ${state.page >= state.pages ? 'disabled' : ''} aria-label="${esc(t('app.nextPageAria'))}">${esc(t('app.nextPage'))}</button>
+      <div class="pager-info">${esc(t('app.pagerInfo', { page: state.page, pages: state.pages, total: fmtNum(state.total), s: state.total > 1 ? 's' : '' }))}</div>`;
     els.pager.classList.remove('hidden');
   }
 
@@ -181,9 +190,9 @@
     const s = state.stats || {};
     const st = state.status;
     const parts = [];
-    if (s.images != null) parts.push(`<span>${fmtNum(s.images)} images · ${fmtBytes(s.totalBytes)}</span>`);
-    if (st && st.backups) parts.push(`<span>Sauvegardes : ${fmtNum(st.backups.count)} (${fmtBytes(st.backups.bytes)})</span>`);
-    if (st && st.showsDir) parts.push(`<span>Dossier : <span class="mono">${esc(st.showsDir)}</span></span>`);
+    if (s.images != null) parts.push(`<span>${esc(t('app.meta.images', { images: fmtNum(s.images), bytes: fmtBytes(s.totalBytes) }))}</span>`);
+    if (st && st.backups) parts.push(`<span>${esc(t('app.meta.backups', { count: fmtNum(st.backups.count), bytes: fmtBytes(st.backups.bytes) }))}</span>`);
+    if (st && st.showsDir) parts.push(`<span>${esc(t('app.meta.folder'))} <span class="mono">${esc(st.showsDir)}</span></span>`);
     els.metaLine.innerHTML = parts.join('');
   }
 
@@ -195,19 +204,20 @@
     if (!pw) return;
     els.loginError.classList.add('hidden');
     els.loginSubmit.classList.add('busy');
-    els.loginSubmit.textContent = 'Connexion…';
+    els.loginSubmit.textContent = t('login.busy');
     try {
       await P.api('/api/login', { method: 'POST', body: { password: pw }, noAuthRedirect: true });
       els.loginPassword.value = '';
       state.authed = true;
       await showApp();
     } catch (err) {
-      els.loginError.textContent = err.message || 'Connexion impossible';
+      els.loginError.textContent = err.message || t('login.failed');
+      delete els.loginError.dataset.i18nKey;
       els.loginError.classList.remove('hidden');
       els.loginPassword.select();
     } finally {
       els.loginSubmit.classList.remove('busy');
-      els.loginSubmit.textContent = 'Se connecter';
+      els.loginSubmit.textContent = t('login.submit');
     }
   });
 
@@ -241,6 +251,7 @@
   });
 
   els.btnResetFilters.addEventListener('click', () => {
+    clearTimeout(searchTimer);
     state.q = '';
     state.filter = 'all';
     state.sort = 'title';
@@ -255,19 +266,19 @@
     try {
       await loadStatus(true);
       await loadShows({ refresh: true });
-      toast('Liste actualisée', 'success');
+      toast(t('app.refreshed'), 'success');
     } finally {
       els.btnRefresh.classList.remove('busy');
     }
   });
 
   els.btnClearCache.addEventListener('click', async () => {
-    const ok = await confirmDialog('Vider le cache des miniatures ?\n\nLes fichiers de config/thumbs et le cache local du portail seront supprimés. Les images d’origine ne sont pas touchées.');
+    const ok = await confirmDialog(t('app.clearCacheConfirm'));
     if (!ok) return;
     els.btnClearCache.classList.add('busy');
     try {
       const r = await P.api('/api/cache/clear', { method: 'POST' });
-      toast(`${r.message} · ${fmtBytes(r.removedBytes)} libérés`, 'success');
+      toast(t('app.cacheCleared', { message: r.message, bytes: fmtBytes(r.removedBytes) }), 'success');
       await loadShows();
     } catch (e) {
       toast(e.message, 'error');
@@ -295,7 +306,7 @@
     if (!img || img.tagName !== 'IMG' || !img.closest('.card-poster')) return;
     const ph = document.createElement('div');
     ph.className = 'no-poster';
-    ph.innerHTML = '<span>!</span><small>Image illisible</small>';
+    ph.innerHTML = `<span>!</span><small>${esc(t('app.imageBroken'))}</small>`;
     img.replaceWith(ph);
   }, true);
 
@@ -309,13 +320,29 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  // ---------- changement de langue ----------
+
+  I18n.onChange(() => {
+    if (state.authed) {
+      renderStats();
+      renderGrid();
+      renderPager();
+      renderMeta();
+      if (window.Detail && window.Detail.isOpen()) window.Detail.refresh();
+    }
+    els.loginSubmit.textContent = els.loginSubmit.classList.contains('busy') ? t('login.busy') : t('login.submit');
+    if (!els.loginError.classList.contains('hidden') && els.loginError.dataset.i18nKey) {
+      els.loginError.textContent = t(els.loginError.dataset.i18nKey);
+    }
+  });
+
   // ---------- démarrage ----------
 
   async function boot() {
     state.onUnauthorized = () => {
       if (state.authed) {
         if (window.Detail && window.Detail.isOpen()) window.Detail.close();
-        showLogin('Votre session a expiré. Reconnectez-vous.');
+        showLogin(t('app.sessionExpired'), 'app.sessionExpired');
       }
     };
     state.onShowChanged = () => {

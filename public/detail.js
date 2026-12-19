@@ -1,7 +1,7 @@
 'use strict';
 
 (function (P) {
-  const { $, $$, esc, escAttr, KINDS, KIND_META, fmtBytes, fmtDate, artUrl, toast, confirmDialog } = P;
+  const { $, $$, esc, escAttr, KINDS, KIND_META, fmtBytes, fmtDate, artUrl, toast, confirmDialog, t } = P;
 
   let seq = 0;
   let base = null;
@@ -19,7 +19,7 @@
     return `<div class="drawer-inner">
       <div class="d-head">
         <div class="d-head-main"><div class="skel" style="height:24px;width:65%"></div><div class="skel" style="height:12px;width:42%;margin-top:9px"></div></div>
-        <button class="icon-btn" type="button" data-action="close-drawer" aria-label="Fermer">✕</button>
+        <button class="icon-btn" type="button" data-action="close-drawer" aria-label="${escAttr(t('common.close'))}">✕</button>
       </div>
       <div class="slots-grid">
         <div class="skel" style="height:250px"></div><div class="skel" style="height:250px"></div>
@@ -32,36 +32,39 @@
     const m = KIND_META[k];
     const a = d.arts[k];
     const statusPill = !a.exists
-      ? '<span class="pill pill-muted">Manquante</span>'
+      ? `<span class="pill pill-muted">${esc(t('detail.status.missing'))}</span>`
       : a.suspect
-        ? '<span class="pill pill-warn" title="Moins de 2 Ko : image probablement corrompue">Suspecte</span>'
-        : '<span class="pill pill-ok">Présente</span>';
+        ? `<span class="pill pill-warn" title="${escAttr(t('detail.status.suspectTitle'))}">${esc(t('detail.status.suspect'))}</span>`
+        : `<span class="pill pill-ok">${esc(t('detail.status.present'))}</span>`;
     const offRatio = a.exists && a.width && a.height && m.aspectRatio
       && Math.abs((a.width / a.height) / m.aspectRatio - 1) > 0.06;
     const preview = a.exists
       ? `<img src="${artUrl(d.base, k, a.mtimeMs)}" alt="${escAttr(m.label)}" loading="lazy">`
-      : `<div class="slot-empty">Aucune image<br><small>Glissez un fichier ici<br>ou utilisez les boutons ci-dessous</small></div>`;
+      : `<div class="slot-empty">${esc(t('detail.empty'))}<br><small>${t('detail.emptyHint')}</small></div>`;
     const dims = a.exists && a.width && a.height ? `${a.width}×${a.height} · ` : '';
+    const ratioWarn = offRatio
+      ? ` · <span class="ratio-warn" title="${escAttr(t('detail.ratioWarnTitle', { ratio: m.ratio }))}">${esc(t('detail.ratioWarn', { ratio: m.ratio }))}</span>`
+      : '';
     const metaTxt = a.exists
-      ? `${dims}${fmtBytes(a.size)} · modifié le ${fmtDate(a.mtimeMs)}${offRatio ? ` · <span class="ratio-warn" title="Le rapport largeur/hauteur s’écarte du format idéal (${escAttr(m.ratio)})">ratio inhabituel (attendu ${esc(m.ratio)})</span>` : ''}`
-      : 'Aucun fichier enregistré';
+      ? `${dims}${fmtBytes(a.size)} · ${esc(t('detail.modifiedOn', { date: fmtDate(a.mtimeMs) }))}${ratioWarn}`
+      : esc(t('detail.noFile'));
     return `<section class="slot ${a.exists ? '' : 'is-missing'}" data-kind="${k}">
       <div class="slot-head">
         <div><h4 class="slot-title">${esc(m.label)}</h4><code class="slot-file">${esc(d.base + m.suffix)}</code></div>
         ${statusPill}
       </div>
-      <div class="slot-guide" title="Dimensions recommandées pour ce type d’artwork"><span>Idéal :</span> <strong>${esc(m.ideal)}</strong> <span>· ${esc(m.ratio)}</span></div>
+      <div class="slot-guide" title="${escAttr(t('detail.guideTitle'))}"><span>${esc(t('detail.ideal'))}</span> <strong>${esc(m.ideal)}</strong> <span>· ${esc(m.ratio)}</span></div>
       <div class="slot-preview">${preview}</div>
       <div class="slot-meta">${metaTxt}</div>
       <div class="slot-actions">
-        <label class="btn btn-primary btn-sm" tabindex="0" data-upload-label="${k}">${a.exists ? 'Remplacer' : 'Ajouter'} l’image<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" data-upload-kind="${k}" hidden></label>
-        <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-url" data-kind="${k}">Depuis une URL</button>
-        ${a.exists ? `<button class="btn btn-danger-ghost btn-sm" type="button" data-action="delete-art" data-kind="${k}">Supprimer</button>` : ''}
+        <label class="btn btn-primary btn-sm" tabindex="0" data-upload-label="${k}">${esc(t(a.exists ? 'detail.replace' : 'detail.add'))}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" data-upload-kind="${k}" hidden></label>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-url" data-kind="${k}">${esc(t('detail.fromUrl'))}</button>
+        ${a.exists ? `<button class="btn btn-danger-ghost btn-sm" type="button" data-action="delete-art" data-kind="${k}">${esc(t('common.delete'))}</button>` : ''}
       </div>
       <form class="url-form" data-url-form="${k}" hidden>
-        <input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://exemple.com/image.jpg" aria-label="URL de l’image (${escAttr(m.label)})" required>
-        <button class="btn btn-primary btn-sm" type="submit">Importer</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-url" data-kind="${k}">Annuler</button>
+        <input type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${escAttr(t('detail.urlPlaceholder'))}" aria-label="${escAttr(t('detail.urlAria', { label: m.label }))}" required>
+        <button class="btn btn-primary btn-sm" type="submit">${esc(t('detail.import'))}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-url" data-kind="${k}">${esc(t('common.cancel'))}</button>
       </form>
       <div class="slot-progress" data-progress="${k}" hidden><div class="bar"><i></i></div><span class="pct">0 %</span></div>
     </section>`;
@@ -74,12 +77,12 @@
       return `<tr><th scope="row">${esc(m.label)}</th><td><strong>${esc(m.ideal)}</strong><small>${esc(m.ratio + minTxt)}</small></td></tr>`;
     }).join('');
     return `<details class="art-guide">
-      <summary>Guide des tailles d’images</summary>
+      <summary>${esc(t('detail.guideSummary'))}</summary>
       <table class="guide-table">
-        <thead><tr><th>Artwork</th><th>Taille idéale</th></tr></thead>
+        <thead><tr><th>${esc(t('detail.guideArtwork'))}</th><th>${esc(t('detail.guideIdealSize'))}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <p class="hint small">Les images sont converties en JPEG si besoin. Un format différent du guide reste accepté, mais NextPVR peut le recadrer ou le déformer.</p>
+      <p class="hint small">${esc(t('detail.guideHint'))}</p>
     </details>`;
   }
 
@@ -87,48 +90,48 @@
     const info = d.catalog.info;
     if (!info) return '';
     const chips = [];
-    if (info.type) chips.push(['Type', info.type]);
-    if (info.year) chips.push(['Année', info.year]);
-    if (info.genre) chips.push(['Genre', info.genre]);
-    if (info.episodeCount) chips.push(['Épisodes', String(info.episodeCount)]);
-    chips.push(['Catalog', `v${info.version}`]);
-    const chipsHtml = chips.map(([k, v]) => `<span class="pill pill-muted">${esc(k)}&nbsp;: <strong style="color:var(--text)">${esc(v)}</strong></span>`).join('');
+    if (info.type) chips.push([t('detail.meta.type'), info.type]);
+    if (info.year) chips.push([t('detail.meta.year'), info.year]);
+    if (info.genre) chips.push([t('detail.meta.genre'), info.genre]);
+    if (info.episodeCount) chips.push([t('detail.meta.episodes'), String(info.episodeCount)]);
+    chips.push([t('detail.meta.catalog'), `v${info.version}`]);
+    const chipsHtml = chips.map(([k, v]) => `<span class="pill pill-muted">${esc(k)}${t('common.labelSep')}<strong style="color:var(--text)">${esc(v)}</strong></span>`).join('');
     return `<div class="d-meta">
       <div class="d-chips">${chipsHtml}</div>
-      ${info.description ? `<p class="d-desc clamped" id="dDesc">${esc(info.description)}</p><button class="d-meta-toggle" type="button" data-action="toggle-desc">Lire la suite</button>` : ''}
+      ${info.description ? `<p class="d-desc clamped" id="dDesc">${esc(info.description)}</p><button class="d-meta-toggle" type="button" data-action="toggle-desc">${esc(t('detail.readMore'))}</button>` : ''}
     </div>`;
   }
 
   function bannerHtml(d) {
     const items = [];
-    if (d.missing.length) items.push(`<li><strong>Manquant :</strong> ${d.missing.map((k) => KIND_META[k].label.toLowerCase()).join(', ')}</li>`);
-    if (d.suspect.length) items.push(`<li><strong>Image suspecte (&lt; 2 Ko) :</strong> ${d.suspect.map((k) => KIND_META[k].label.toLowerCase()).join(', ')}</li>`);
-    if (!d.catalog.exists) items.push('<li><strong>catalog.xml absent :</strong> les fichiers ajoutés ne seront peut-être pas affichés par NextPVR.</li>');
-    else if (!d.catalog.valid) items.push(`<li><strong>catalog.xml illisible :</strong> ${esc(d.catalog.error || 'format non reconnu')}</li>`);
-    if (!items.length) return '<div class="d-banner ok">Tous les artworks sont présents et le catalog.xml est valide.</div>';
-    return `<div class="d-banner"><div><strong>Points à corriger</strong><ul>${items.join('')}</ul></div></div>`;
+    if (d.missing.length) items.push(`<li><strong>${esc(t('detail.missing'))}</strong> ${esc(d.missing.map((k) => KIND_META[k].label.toLowerCase()).join(', '))}</li>`);
+    if (d.suspect.length) items.push(`<li><strong>${esc(t('detail.suspectImage'))}</strong> ${esc(d.suspect.map((k) => KIND_META[k].label.toLowerCase()).join(', '))}</li>`);
+    if (!d.catalog.exists) items.push(`<li><strong>${esc(t('detail.catalogAbsentTitle'))}</strong> ${esc(t('detail.catalogAbsentBody'))}</li>`);
+    else if (!d.catalog.valid) items.push(`<li><strong>${esc(t('detail.catalogUnreadableTitle'))}</strong> ${esc(d.catalog.error || t('detail.formatUnknown'))}</li>`);
+    if (!items.length) return `<div class="d-banner ok">${esc(t('detail.bannerOk'))}</div>`;
+    return `<div class="d-banner"><div><strong>${esc(t('detail.issues'))}</strong><ul>${items.join('')}</ul></div></div>`;
   }
 
   function catalogHtml(d) {
     const cat = d.catalog;
     const pill = !cat.exists
-      ? '<span class="pill pill-muted">Absent</span>'
+      ? `<span class="pill pill-muted">${esc(t('detail.catalog.absent'))}</span>`
       : cat.valid
-        ? '<span class="pill pill-ok">Valide</span>'
-        : '<span class="pill pill-bad">Illisible</span>';
+        ? `<span class="pill pill-ok">${esc(t('detail.catalog.valid'))}</span>`
+        : `<span class="pill pill-bad">${esc(t('detail.catalog.invalid'))}</span>`;
     let infoTxt;
-    if (!cat.exists) infoTxt = 'Aucun <code>catalog.xml</code> trouvé pour cette œuvre.';
-    else if (cat.valid) infoTxt = `Version ${esc(cat.info.version)} · ${fmtBytes(cat.size)} · modifié le ${fmtDate(cat.mtimeMs)}`;
-    else infoTxt = `Problème : ${esc(cat.error || 'format non reconnu')} · ${fmtBytes(cat.size)} · ${fmtDate(cat.mtimeMs)}`;
+    if (!cat.exists) infoTxt = t('detail.catalog.noneFound');
+    else if (cat.valid) infoTxt = esc(t('detail.catalog.versionInfo', { version: cat.info.version, size: fmtBytes(cat.size), date: fmtDate(cat.mtimeMs) }));
+    else infoTxt = esc(t('detail.catalog.problem', { error: cat.error || t('detail.formatUnknown'), size: fmtBytes(cat.size), date: fmtDate(cat.mtimeMs) }));
     const actions = [];
-    if (cat.exists && cat.valid) actions.push('<button class="btn btn-ghost btn-sm" type="button" data-action="catalog-fix">Réparer les chemins</button>');
-    if (!cat.exists) actions.push('<button class="btn btn-ghost btn-sm" type="button" data-action="catalog-create">Créer un catalog.xml minimal</button>');
-    if (cat.exists) actions.push('<button class="btn btn-danger-ghost btn-sm" type="button" data-action="catalog-delete">Supprimer le catalog.xml</button>');
+    if (cat.exists && cat.valid) actions.push(`<button class="btn btn-ghost btn-sm" type="button" data-action="catalog-fix">${esc(t('detail.catalog.fix'))}</button>`);
+    if (!cat.exists) actions.push(`<button class="btn btn-ghost btn-sm" type="button" data-action="catalog-create">${esc(t('detail.catalog.create'))}</button>`);
+    if (cat.exists) actions.push(`<button class="btn btn-danger-ghost btn-sm" type="button" data-action="catalog-delete">${esc(t('detail.catalog.delete'))}</button>`);
     return `<section class="catalog-box ${cat.exists ? (cat.valid ? '' : 'bad') : 'absent'}">
       <div class="catalog-head"><h4>catalog.xml</h4>${pill}</div>
       <p class="hint">${infoTxt}</p>
       <div class="catalog-actions">${actions.join('')}</div>
-      <p class="hint small">« Réparer » réaligne les entrées Poster / Landscape / FanArt / Banner sur les fichiers présents et retire les entrées locales orphelines. Supprimer le <code>catalog.xml</code> force NextPVR à le régénérer au prochain accès. Une sauvegarde est créée avant chaque modification dans <code>artwork-portal-backups</code>.</p>
+      <p class="hint small">${t('detail.catalog.explainHtml')}</p>
     </section>`;
   }
 
@@ -147,15 +150,15 @@
           <h2 class="d-title">${esc(d.title)}</h2>
           <div class="d-sub"><code>${esc(d.base)}</code></div>
         </div>
-        <button class="icon-btn" type="button" data-action="close-drawer" aria-label="Fermer">✕</button>
+        <button class="icon-btn" type="button" data-action="close-drawer" aria-label="${escAttr(t('common.close'))}">✕</button>
       </div>
       <div class="d-actions-row">
-        ${d.nextpvrUrl ? `<a class="btn btn-ghost btn-sm" href="${escAttr(d.nextpvrUrl)}" target="_blank" rel="noopener">Ouvrir dans NextPVR ↗</a>` : ''}
-        <span class="pill pill-muted">Max ${Math.round(d.limits.maxUploadBytes / 1048576)} Mo · JPG / PNG / WebP / GIF / HEIC</span>
+        ${d.nextpvrUrl ? `<a class="btn btn-ghost btn-sm" href="${escAttr(d.nextpvrUrl)}" target="_blank" rel="noopener">${esc(t('detail.openNextpvr'))}</a>` : ''}
+        <span class="pill pill-muted">${esc(t('detail.maxPill', { mb: Math.round(d.limits.maxUploadBytes / 1048576) }))}</span>
       </div>
       ${bannerHtml(d)}
       ${metaHtml(d)}
-      <h3 class="d-section-title">Artworks</h3>
+      <h3 class="d-section-title">${esc(t('detail.sectionArtworks'))}</h3>
       ${guideHtml()}
       <div class="slots-grid">${KINDS.map((k) => slotHtml(k, d)).join('')}</div>
       ${catalogHtml(d)}
@@ -187,6 +190,18 @@
     }
   }
 
+  async function refresh() {
+    if (!base || !detail) return;
+    const target = base;
+    const my = seq;
+    try {
+      const res = await P.api(`/api/show?base=${encodeURIComponent(target)}`);
+      if (my !== seq || base !== target) return;
+      detail = res.show;
+      render();
+    } catch (_) { /* conserver la vue actuelle */ }
+  }
+
   function close() {
     const { drawer, overlay } = els();
     seq++;
@@ -212,9 +227,9 @@
 
   function uploadArt(kind, file) {
     if (!file || !detail || !base) return;
-    if (file.size === 0) { toast('Fichier vide', 'error'); return; }
+    if (file.size === 0) { toast(t('detail.emptyFile'), 'error'); return; }
     const max = (detail.limits && detail.limits.maxUploadBytes) || 25 * 1024 * 1024;
-    if (file.size > max) { toast(`Fichier trop volumineux (max ${Math.round(max / 1048576)} Mo)`, 'error'); return; }
+    if (file.size > max) { toast(t('detail.fileTooLarge', { mb: Math.round(max / 1048576) }), 'error'); return; }
     const slot = $(`.slot[data-kind="${kind}"]`);
     const prog = $(`[data-progress="${kind}"]`);
     if (slot) slot.classList.add('busy');
@@ -229,19 +244,20 @@
     xhr.open('POST', `/api/art?base=${encodeURIComponent(targetBase)}&kind=${encodeURIComponent(targetKind)}`);
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-Portal-Action', '1');
+    xhr.setRequestHeader('X-Portal-Lang', P.lang());
     xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
     xhr.upload.onprogress = (e) => {
       if (!prog || !e.lengthComputable) return;
       const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
       prog.querySelector('.bar i').style.width = `${pct}%`;
-      prog.querySelector('.pct').textContent = pct >= 100 ? 'Traitement…' : `${pct} %`;
+      prog.querySelector('.pct').textContent = pct >= 100 ? t('detail.processing') : `${pct} %`;
     };
     const fail = (msg) => {
       finishBusy(targetKind);
       toast(msg, 'error');
     };
-    xhr.onerror = () => fail('Échec du transfert');
-    xhr.onabort = () => fail('Transfert annulé');
+    xhr.onerror = () => fail(t('detail.uploadFailed'));
+    xhr.onabort = () => fail(t('detail.uploadAborted'));
     xhr.onload = () => {
       let data = null;
       try { data = JSON.parse(xhr.responseText); } catch (_) { /* ignore */ }
@@ -256,11 +272,11 @@
           render();
         }
         const catalogMissing = data.show && data.show.catalog && !data.show.catalog.exists;
-        const warning = data.warning || (catalogMissing && !data.catalogUpdated ? 'catalog.xml absent : pensez à le créer pour que NextPVR référence l’image.' : null);
+        const warning = data.warning || (catalogMissing && !data.catalogUpdated ? t('detail.catalogMissingWarn') : null);
         toast(warning ? `${data.message} — ${warning}` : data.message, warning ? 'warn' : 'success');
         notifyChanged();
       } else {
-        fail((data && data.error) || `Erreur ${xhr.status}`);
+        fail((data && data.error) || t('common.errorStatus', { status: xhr.status }));
       }
     };
     xhr.send(file);
@@ -278,7 +294,7 @@
       prog.hidden = false;
       prog.classList.add('indeterminate');
       const pct = prog.querySelector('.pct');
-      if (pct) pct.textContent = 'Téléchargement…';
+      if (pct) pct.textContent = t('detail.downloading');
     }
     try {
       const r = await P.api('/api/art/from-url', { method: 'POST', body: { base: targetBase, kind, url } });
@@ -287,7 +303,7 @@
         render();
       }
       const catalogMissing = r.show && r.show.catalog && !r.show.catalog.exists;
-      const warning = r.warning || (catalogMissing && !r.catalogUpdated ? 'catalog.xml absent : pensez à le créer pour que NextPVR référence l’image.' : null);
+      const warning = r.warning || (catalogMissing && !r.catalogUpdated ? t('detail.catalogMissingWarn') : null);
       toast(warning ? `${r.message} — ${warning}` : r.message, warning ? 'warn' : 'success');
       notifyChanged();
     } catch (e) {
@@ -301,11 +317,11 @@
   async function deleteArt(kind) {
     if (!detail) return;
     const label = KIND_META[kind].label.toLowerCase();
-    const ok = await confirmDialog(`Supprimer ${label} de « ${detail.title} » ?\n\nL’image sera copiée dans artwork-portal-backups puis supprimée, et son entrée sera retirée du catalog.xml.`);
+    const ok = await confirmDialog(t('detail.deleteConfirm', { label, title: detail.title }));
     if (!ok) return;
     try {
       const r = await P.api('/api/art/delete', { method: 'POST', body: { base: detail.base, kind } });
-      toast(r.message || 'Image supprimée', 'success');
+      toast(r.message || t('detail.imageDeleted'), 'success');
       notifyChanged();
       if (r.show) { detail = r.show; render(); } else { close(); }
     } catch (e) { toast(e.message, 'error'); }
@@ -314,15 +330,15 @@
   async function catalogAction(action) {
     if (!detail) return;
     if (action === 'delete') {
-      const ok = await confirmDialog(`Supprimer le catalog.xml de « ${detail.title} » ?\n\nUne sauvegarde sera créée. NextPVR le régénérera au prochain accès (les artworks locaux restent en place).`);
+      const ok = await confirmDialog(t('detail.catalogDeleteConfirm', { title: detail.title }));
       if (!ok) return;
     } else if (action === 'create') {
-      const ok = await confirmDialog(`Créer un catalog.xml minimal pour « ${detail.title} » ?\n\nIl référencera uniquement les artworks présents dans media/shows (Version 1.2, sans description).`);
+      const ok = await confirmDialog(t('detail.catalogCreateConfirm', { title: detail.title }));
       if (!ok) return;
     }
     try {
       const r = await P.api('/api/catalog', { method: 'POST', body: { base: detail.base, action } });
-      toast(r.message || 'Catalog mis à jour', 'success');
+      toast(r.message || t('detail.catalogUpdated'), 'success');
       notifyChanged();
       if (r.show) { detail = r.show; render(); } else { close(); }
     } catch (e) { toast(e.message, 'error'); }
@@ -362,7 +378,7 @@
         const p = $('#dDesc');
         if (!p) return;
         const clamped = p.classList.toggle('clamped');
-        btn.textContent = clamped ? 'Lire la suite' : 'Réduire';
+        btn.textContent = clamped ? t('detail.readMore') : t('detail.showLess');
       }
     });
 
@@ -374,12 +390,12 @@
       const input = form.querySelector('input');
       const url = ((input && input.value) || '').trim();
       if (!url) {
-        toast('Saisissez l’URL d’une image', 'warn');
+        toast(t('detail.urlRequired'), 'warn');
         if (input) input.focus();
         return;
       }
       if (!/^https?:\/\//i.test(url)) {
-        toast('L’URL doit commencer par http:// ou https://', 'error');
+        toast(t('detail.urlScheme'), 'error');
         if (input) input.focus();
         return;
       }
@@ -434,6 +450,7 @@
   window.Detail = {
     open,
     close,
+    refresh,
     isOpen: () => !!(drawer && drawer.classList.contains('open')),
   };
 })(window.P);

@@ -78,8 +78,10 @@ a { color: var(--accent-2); }
 
 /* ---------- Login ---------- */
 .login-view {
+  position: relative;
   min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
 }
+.login-lang { position: absolute; top: 18px; right: 18px; z-index: 1; }
 .login-card {
   width: 100%; max-width: 400px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
   border: 1px solid var(--line); border-radius: 20px; padding: 34px 30px 26px;
@@ -122,6 +124,13 @@ a { color: var(--accent-2); }
 .brand-text strong { font-size: .98rem; letter-spacing: -.01em; }
 .brand-text small { font-size: .72rem; color: var(--muted-2); letter-spacing: .08em; text-transform: uppercase; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
+.lang-toggle {
+  min-width: 42px; padding: .52rem .62rem; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .03); color: var(--muted); font-size: .76rem; font-weight: 800;
+  letter-spacing: .06em; line-height: 1.2; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.lang-toggle:hover { background: rgba(255, 255, 255, .08); border-color: #33456b; color: var(--text); }
 
 /* ---------- Page / hero ---------- */
 .page { max-width: 1440px; margin: 0 auto; padding: 26px 24px 60px; }
@@ -404,6 +413,9 @@ a { color: var(--accent-2); }
   .card-body { padding: 9px 9px 10px; }
 }
 @media (max-width: 460px) {
+  .topbar-actions { gap: 6px; }
+  .topbar-actions .btn { padding: .45rem .6rem; }
+  .lang-toggle { min-width: 36px; padding: .45rem .48rem; }
   .topbar-actions #btnOpenNPVR { display: none; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
   .chip { font-size: .78rem; padding: 6px 10px; }

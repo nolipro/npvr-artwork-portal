@@ -11,17 +11,18 @@
 <body>
   <!-- Connexion -->
   <section id="loginView" class="login-view hidden" aria-labelledby="loginTitle">
+    <button class="lang-toggle login-lang" type="button" data-lang-toggle>EN</button>
     <form id="loginForm" class="login-card" autocomplete="off">
       <div class="login-logo" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.4"/><path d="M8 21h8"/></svg>
       </div>
       <h1 id="loginTitle">Artwork Portal</h1>
-      <p class="login-sub">Gestion des artworks NextPVR</p>
-      <label for="loginPassword">Mot de passe</label>
+      <p class="login-sub" data-i18n="login.subtitle">Gestion des artworks NextPVR</p>
+      <label for="loginPassword" data-i18n="login.password">Mot de passe</label>
       <input id="loginPassword" name="password" type="password" autocomplete="current-password" required autofocus>
       <p id="loginError" class="login-error hidden" role="alert"></p>
-      <button id="loginSubmit" type="submit" class="btn btn-primary btn-block">Se connecter</button>
-      <p class="login-foot">Accès réservé à l’administrateur du portail.</p>
+      <button id="loginSubmit" type="submit" class="btn btn-primary btn-block" data-i18n="login.submit">Se connecter</button>
+      <p class="login-foot" data-i18n="login.foot">Accès réservé à l’administrateur du portail.</p>
     </form>
   </section>
 
@@ -35,9 +36,10 @@
           </span>
           <span class="brand-text"><strong>Artwork Portal</strong><small>NextPVR</small></span>
         </a>
-        <nav class="topbar-actions" aria-label="Actions principales">
-          <a id="btnOpenNPVR" class="btn btn-ghost" href="#" target="_blank" rel="noopener" hidden>Ouvrir NextPVR <span aria-hidden="true">↗</span></a>
-          <button id="btnLogout" class="btn btn-ghost" type="button" title="Se déconnecter">Déconnexion</button>
+        <nav class="topbar-actions" aria-label="Actions principales" data-i18n-aria-label="app.navAria">
+          <a id="btnOpenNPVR" class="btn btn-ghost" href="#" target="_blank" rel="noopener" hidden><span data-i18n="app.openNextpvr">Ouvrir NextPVR</span> <span aria-hidden="true">↗</span></a>
+          <button class="lang-toggle" type="button" data-lang-toggle>EN</button>
+          <button id="btnLogout" class="btn btn-ghost" type="button" title="Se déconnecter" data-i18n-title="app.logoutTitle" data-i18n="app.logout">Déconnexion</button>
         </nav>
       </div>
     </header>
@@ -45,30 +47,30 @@
     <main class="page">
       <section class="hero">
         <div class="hero-copy">
-          <h1>Artworks NextPVR</h1>
-          <p>Remplacez ou ajoutez affiches, fanarts, paysages et bannières directement dans <span class="mono">media/shows</span>, réparez les <span class="mono">catalog.xml</span> et videz le cache — sans passer par SSH.</p>
+          <h1 data-i18n="app.heroTitle">Artworks NextPVR</h1>
+          <p data-i18n-html="app.heroHtml">Remplacez ou ajoutez affiches, fanarts, paysages et bannières directement dans <span class="mono">media/shows</span>, réparez les <span class="mono">catalog.xml</span> et videz le cache — sans passer par SSH.</p>
         </div>
         <div class="hero-actions">
-          <button id="btnRefresh" class="btn btn-ghost" type="button">Rafraîchir</button>
-          <button id="btnClearCache" class="btn btn-ghost" type="button">Vider le cache thumbs</button>
+          <button id="btnRefresh" class="btn btn-ghost" type="button" data-i18n="app.refresh">Rafraîchir</button>
+          <button id="btnClearCache" class="btn btn-ghost" type="button" data-i18n="app.clearCache">Vider le cache thumbs</button>
         </div>
       </section>
 
-      <section id="stats" class="stats" aria-label="Filtres et statistiques"></section>
+      <section id="stats" class="stats" aria-label="Filtres et statistiques" data-i18n-aria-label="app.statsAria"></section>
 
-      <section class="toolbar" aria-label="Recherche et tri">
+      <section class="toolbar" aria-label="Recherche et tri" data-i18n-aria-label="app.toolbarAria">
         <div class="search-box">
           <span class="search-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           </span>
-          <input id="searchInput" type="search" placeholder="Rechercher une œuvre…" autocomplete="off" spellcheck="false" aria-label="Rechercher une œuvre">
+          <input id="searchInput" type="search" placeholder="Rechercher une œuvre…" data-i18n-placeholder="app.searchPlaceholder" autocomplete="off" spellcheck="false" aria-label="Rechercher une œuvre" data-i18n-aria-label="app.searchAria">
         </div>
         <label class="sort-box">
-          <span>Trier par</span>
-          <select id="sortSelect" aria-label="Trier par">
-            <option value="title">Titre A → Z</option>
-            <option value="issues">Priorité problèmes</option>
-            <option value="updated">Modification récente</option>
+          <span data-i18n="app.sortBy">Trier par</span>
+          <select id="sortSelect" aria-label="Trier par" data-i18n-aria-label="app.sortAria">
+            <option value="title" data-i18n="app.sort.title">Titre A → Z</option>
+            <option value="issues" data-i18n="app.sort.issues">Priorité problèmes</option>
+            <option value="updated" data-i18n="app.sort.updated">Modification récente</option>
           </select>
         </label>
         <div id="resultCount" class="result-count" aria-live="polite"></div>
@@ -76,11 +78,11 @@
 
       <section id="grid" class="grid" aria-live="polite"></section>
       <div id="empty" class="empty hidden">
-        <p>Aucune œuvre ne correspond à cette recherche.</p>
-        <button id="btnResetFilters" class="btn btn-ghost" type="button">Réinitialiser les filtres</button>
+        <p data-i18n="app.empty">Aucune œuvre ne correspond à cette recherche.</p>
+        <button id="btnResetFilters" class="btn btn-ghost" type="button" data-i18n="app.resetFilters">Réinitialiser les filtres</button>
       </div>
 
-      <nav id="pager" class="pager hidden" aria-label="Pagination"></nav>
+      <nav id="pager" class="pager hidden" aria-label="Pagination" data-i18n-aria-label="app.pagerAria"></nav>
 
       <footer id="metaLine" class="meta-line"></footer>
     </main>
@@ -88,7 +90,7 @@
 
   <!-- Panneau de détail -->
   <div id="drawerOverlay" class="drawer-overlay hidden"></div>
-  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="Détail de l’œuvre" tabindex="-1"></aside>
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="Détail de l’œuvre" data-i18n-aria-label="app.drawerAria" tabindex="-1"></aside>
 
   <!-- Toasts -->
   <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
@@ -96,15 +98,16 @@
   <!-- Confirmation -->
   <dialog id="confirmDialog" class="dialog">
     <form method="dialog">
-      <h3>Confirmer l’action</h3>
+      <h3 data-i18n="app.confirmTitle">Confirmer l’action</h3>
       <p id="confirmText"></p>
       <div class="dialog-actions">
-        <button value="cancel" class="btn btn-ghost" type="submit">Annuler</button>
-        <button value="ok" class="btn btn-danger" type="submit">Confirmer</button>
+        <button value="cancel" class="btn btn-ghost" type="submit" data-i18n="app.cancel">Annuler</button>
+        <button value="ok" class="btn btn-danger" type="submit" data-i18n="app.confirm">Confirmer</button>
       </div>
     </form>
   </dialog>
 
+  <script src="/i18n.js" defer></script>
   <script src="/common.js" defer></script>
   <script src="/detail.js" defer></script>
   <script src="/app.js" defer></script>

@@ -14,6 +14,10 @@ const {
 const { createAuth } = require('../lib/auth');
 const { createLibrary, titleOf } = require('../lib/library');
 const { createMutations } = require('../lib/mutations');
+const {
+  MESSAGES, normalizeLang, langFromRequest, systemLang, runWithLang, translate, t,
+} = require('../lib/i18n');
+const frontI18n = require('../public/i18n.js');
 
 function tmpDir(prefix = 'npvr-portal-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -61,6 +65,52 @@ test('XML catalog : lecture, écriture, suppression et échappement', () => {
   assert.equal(parseCatalog('<Catalog><Poster>x</Poster></Catalog>').valid, false);
   assert.equal(parseCatalog('').valid, false);
   assert.equal(parseCatalog('<Catalog>\n  <Version>1.2</Version>\n').valid, false);
+});
+
+test('i18n : dictionnaires FR/EN complets et sélection de langue', () => {
+  const frKeys = Object.keys(MESSAGES.fr).sort();
+  const enKeys = Object.keys(MESSAGES.en).sort();
+  assert.deepEqual(enKeys, frKeys);
+  for (const k of frKeys) {
+    assert.ok(MESSAGES.fr[k].length > 0, `message fr vide: ${k}`);
+    assert.ok(MESSAGES.en[k].length > 0, `message en vide: ${k}`);
+  }
+
+  const fFrontKeys = Object.keys(frontI18n.DICT.fr).sort();
+  const eFrontKeys = Object.keys(frontI18n.DICT.en).sort();
+  assert.deepEqual(eFrontKeys, fFrontKeys);
+  for (const k of fFrontKeys) {
+    assert.ok(frontI18n.DICT.fr[k].length > 0, `message front fr vide: ${k}`);
+    assert.ok(frontI18n.DICT.en[k].length > 0, `message front en vide: ${k}`);
+  }
+
+  assert.equal(normalizeLang('fr-CA'), 'fr');
+  assert.equal(normalizeLang('en-GB'), 'en');
+  assert.equal(normalizeLang('de-DE'), null);
+  assert.equal(langFromRequest({ headers: { 'x-portal-lang': 'en' } }), 'en');
+  assert.equal(langFromRequest({ headers: { 'accept-language': 'en-US,en;q=0.9,fr;q=0.8' } }), 'en');
+  assert.equal(langFromRequest({ headers: { 'accept-language': 'fr-FR,fr;q=0.9' } }), 'fr');
+  assert.equal(langFromRequest({ headers: {} }), 'fr');
+
+  assert.equal(systemLang({ PORTAL_LANG: 'en' }), 'en');
+  assert.equal(systemLang({ LANG: 'fr_FR.UTF-8' }), 'fr');
+  assert.equal(systemLang({}), 'en');
+
+  assert.equal(t('auth.incorrectPassword'), 'Mot de passe incorrect');
+  runWithLang('en', () => {
+    assert.equal(t('auth.incorrectPassword'), 'Incorrect password');
+    assert.equal(t('mut.catalogFixed', { count: 2, s: 's' }), 'Catalog repaired (2 changes)');
+    assert.equal(parseCatalog('').error, 'Empty file');
+  });
+  assert.equal(t('auth.incorrectPassword'), 'Mot de passe incorrect');
+  assert.equal(parseCatalog('').error, 'Fichier vide');
+  assert.equal(translate('en', 'mut.fileTooLarge', { mb: 25 }), 'File too large (max 25 MB)');
+
+  frontI18n.setLang('en');
+  assert.equal(frontI18n.t('filter.all'), 'All');
+  assert.equal(frontI18n.t('detail.maxPill', { mb: 25 }), 'Max 25 MB · JPG / PNG / WebP / GIF / HEIC');
+  frontI18n.setLang('fr');
+  assert.equal(frontI18n.t('filter.all'), 'Toutes');
 });
 
 test('writeFileAtomic écrit le fichier de façon atomique', async () => {
