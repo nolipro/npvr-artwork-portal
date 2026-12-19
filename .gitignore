@@ -1,0 +1,19 @@
+# Runtime data (password hash, sessions, temporary uploads)
+/data/
+/cache/
+
+# Personal backups and local files
+/backups/
+*.log
+
+# Dependencies / environment
+node_modules/
+.env
+.env.*
+!.env.example
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

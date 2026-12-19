@@ -1,0 +1,31 @@
+services:
+  artwork-portal:
+    build: .
+    # image: ghcr.io/<your-github-user>/npvr-artwork-portal:latest
+    container_name: npvr-artwork-portal
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      # Path of the NextPVR config directory *inside this container*
+      NPVR_CONFIG: /config
+      # Path of media/shows as written in catalog.xml (path seen by NextPVR)
+      NPVR_CONTAINER_SHOWS: /config/media/shows
+      # Optional: public NextPVR URL for the "Ouvrir NextPVR" button
+      NPVR_PUBLIC_URL: ""
+      MAX_UPLOAD_MB: "25"
+      BACKUP_KEEP: "80"
+      # Set to 1 if the portal is served over HTTPS by a reverse proxy
+      COOKIE_SECURE: "0"
+    volumes:
+      # Host directory of the NextPVR config folder (contains media/shows, thumbs, ...)
+      - ./nextpvr-config:/config
+      - portal-data:/data
+      - portal-cache:/cache
+    # If your NextPVR config files are not owned by root, run the container as
+    # the matching UID:GID (and make sure /data and /cache stay writable).
+    # user: "1000:1000"
+
+volumes:
+  portal-data:
+  portal-cache:

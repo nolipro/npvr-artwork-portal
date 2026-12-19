@@ -1,0 +1,15 @@
+.git
+.github
+.gitignore
+node_modules
+data
+cache
+backups
+tests
+*.log
+.DS_Store
+README.md
+README.fr.md
+compose.yaml
+.env
+.env.*

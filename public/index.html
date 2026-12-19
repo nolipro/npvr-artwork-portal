@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Artwork Portal · NextPVR</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Connexion -->
+  <section id="loginView" class="login-view hidden" aria-labelledby="loginTitle">
+    <form id="loginForm" class="login-card" autocomplete="off">
+      <div class="login-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.4"/><path d="M8 21h8"/></svg>
+      </div>
+      <h1 id="loginTitle">Artwork Portal</h1>
+      <p class="login-sub">Gestion des artworks NextPVR</p>
+      <label for="loginPassword">Mot de passe</label>
+      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required autofocus>
+      <p id="loginError" class="login-error hidden" role="alert"></p>
+      <button id="loginSubmit" type="submit" class="btn btn-primary btn-block">Se connecter</button>
+      <p class="login-foot">Accès réservé à l’administrateur du portail.</p>
+    </form>
+  </section>
+
+  <!-- Application -->
+  <div id="mainView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Artwork Portal">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 14l5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.4"/><path d="M8 21h8"/></svg>
+          </span>
+          <span class="brand-text"><strong>Artwork Portal</strong><small>NextPVR</small></span>
+        </a>
+        <nav class="topbar-actions" aria-label="Actions principales">
+          <a id="btnOpenNPVR" class="btn btn-ghost" href="#" target="_blank" rel="noopener" hidden>Ouvrir NextPVR <span aria-hidden="true">↗</span></a>
+          <button id="btnLogout" class="btn btn-ghost" type="button" title="Se déconnecter">Déconnexion</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>Artworks NextPVR</h1>
+          <p>Remplacez ou ajoutez affiches, fanarts, paysages et bannières directement dans <span class="mono">media/shows</span>, réparez les <span class="mono">catalog.xml</span> et videz le cache — sans passer par SSH.</p>
+        </div>
+        <div class="hero-actions">
+          <button id="btnRefresh" class="btn btn-ghost" type="button">Rafraîchir</button>
+          <button id="btnClearCache" class="btn btn-ghost" type="button">Vider le cache thumbs</button>
+        </div>
+      </section>
+
+      <section id="stats" class="stats" aria-label="Filtres et statistiques"></section>
+
+      <section class="toolbar" aria-label="Recherche et tri">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          </span>
+          <input id="searchInput" type="search" placeholder="Rechercher une œuvre…" autocomplete="off" spellcheck="false" aria-label="Rechercher une œuvre">
+        </div>
+        <label class="sort-box">
+          <span>Trier par</span>
+          <select id="sortSelect" aria-label="Trier par">
+            <option value="title">Titre A → Z</option>
+            <option value="issues">Priorité problèmes</option>
+            <option value="updated">Modification récente</option>
+          </select>
+        </label>
+        <div id="resultCount" class="result-count" aria-live="polite"></div>
+      </section>
+
+      <section id="grid" class="grid" aria-live="polite"></section>
+      <div id="empty" class="empty hidden">
+        <p>Aucune œuvre ne correspond à cette recherche.</p>
+        <button id="btnResetFilters" class="btn btn-ghost" type="button">Réinitialiser les filtres</button>
+      </div>
+
+      <nav id="pager" class="pager hidden" aria-label="Pagination"></nav>
+
+      <footer id="metaLine" class="meta-line"></footer>
+    </main>
+  </div>
+
+  <!-- Panneau de détail -->
+  <div id="drawerOverlay" class="drawer-overlay hidden"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="Détail de l’œuvre" tabindex="-1"></aside>
+
+  <!-- Toasts -->
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Confirmation -->
+  <dialog id="confirmDialog" class="dialog">
+    <form method="dialog">
+      <h3>Confirmer l’action</h3>
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-ghost" type="submit">Annuler</button>
+        <button value="ok" class="btn btn-danger" type="submit">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/common.js" defer></script>
+  <script src="/detail.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
