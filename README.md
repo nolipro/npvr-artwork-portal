@@ -1,8 +1,8 @@
 # NextPVR Artwork Portal
 
-A self-hosted web portal (Node.js, zero npm dependencies) to manage **NextPVR v6** artwork without SSH:
-browse your library, replace or add posters, fanarts, landscapes and banners, repair `catalog.xml`
-files and clear the thumbnail cache from a browser.
+A self-hosted web portal (Node.js, zero npm dependencies) to manage **NextPVR v7.2** artwork
+(catalog.xml 1.2) without SSH: browse your library, replace or add posters, fanarts, landscapes and
+banners, repair `catalog.xml` files and clear the thumbnail cache from a browser.
 
 [Version française du README](README.fr.md)
 
@@ -51,7 +51,7 @@ homepage, dashboard, or shortcut/tile to someone else's instance.
 ## Requirements
 
 - **Node.js 20 or newer** (Node 22 LTS recommended for native installs; bundled in Docker).
-- Access to the **NextPVR v6 config directory** (the folder containing `media/shows/` and `thumbs/`),
+- Access to the **NextPVR v7.2 config directory** (the folder containing `media/shows/` and `thumbs/`),
   with write permission.
 - An image tool for dimensions, thumbnails and format conversion:
   - **macOS**: built-in `sips` (nothing to install).

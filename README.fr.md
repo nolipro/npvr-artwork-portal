@@ -1,8 +1,9 @@
 # NextPVR Artwork Portal
 
-Portail web autonome (Node.js, zéro dépendance npm) pour gérer les artworks de **NextPVR v6** sans SSH :
-parcourir la bibliothèque, remplacer ou ajouter affiches, fanarts, paysages et bannières, réparer les
-fichiers `catalog.xml` et vider le cache des miniatures depuis un navigateur.
+Portail web autonome (Node.js, zéro dépendance npm) pour gérer les artworks de **NextPVR v7.2**
+(catalog.xml 1.2) sans SSH : parcourir la bibliothèque, remplacer ou ajouter affiches, fanarts,
+paysages et bannières, réparer les fichiers `catalog.xml` et vider le cache des miniatures depuis
+un navigateur.
 
 [English README](README.md)
 
@@ -49,7 +50,7 @@ personnelle, de tableau de bord ou de raccourci/tuile vers l’instance de quelq
 ## Prérequis
 
 - **Node.js 20 ou plus** (Node 22 LTS recommandé en natif ; fourni dans l’image Docker).
-- Accès en écriture au **dossier de configuration NextPVR v6** (celui qui contient `media/shows/` et
+- Accès en écriture au **dossier de configuration NextPVR v7.2** (celui qui contient `media/shows/` et
   `thumbs/`).
 - Un outil image pour les dimensions, les miniatures et la conversion :
   - **macOS** : `sips` intégré (rien à installer).

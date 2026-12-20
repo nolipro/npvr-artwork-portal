@@ -1,7 +1,7 @@
 {
   "name": "npvr-artwork-portal",
   "version": "1.1.0",
-  "description": "Self-hosted web portal to manage NextPVR v6 artwork (posters, fanarts, landscapes, banners) without SSH.",
+  "description": "Self-hosted web portal to manage NextPVR v7.2 artwork (catalog.xml 1.2) without SSH.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
