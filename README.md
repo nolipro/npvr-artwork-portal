@@ -67,7 +67,7 @@ and does not require stopping NextPVR.
 1. Clone the repository and enter it:
 
    ```sh
-   git clone https://github.com/<your-account>/npvr-artwork-portal.git
+   git clone https://github.com/nolipro/npvr-artwork-portal.git
    cd npvr-artwork-portal
    ```
 
@@ -123,7 +123,7 @@ address.
 ## Native install
 
 ```sh
-git clone https://github.com/<your-account>/npvr-artwork-portal.git
+git clone https://github.com/nolipro/npvr-artwork-portal.git
 cd npvr-artwork-portal
 
 export NPVR_CONFIG="/path/to/nextpvr/config"   # folder containing media/shows and thumbs

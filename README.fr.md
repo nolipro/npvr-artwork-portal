@@ -65,7 +65,7 @@ de l’API web de NextPVR et ne demande pas d’arrêter NextPVR.
 1. Clonez le dépôt et entrez dans le dossier :
 
    ```sh
-   git clone https://github.com/<votre-compte>/npvr-artwork-portal.git
+   git clone https://github.com/nolipro/npvr-artwork-portal.git
    cd npvr-artwork-portal
    ```
 
@@ -124,7 +124,7 @@ l’adresse du portail lui-même.
 ## Installation native
 
 ```sh
-git clone https://github.com/<votre-compte>/npvr-artwork-portal.git
+git clone https://github.com/nolipro/npvr-artwork-portal.git
 cd npvr-artwork-portal
 
 export NPVR_CONFIG="/chemin/vers/nextpvr/config"   # dossier contenant media/shows et thumbs
