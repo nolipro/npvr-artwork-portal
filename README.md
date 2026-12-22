@@ -9,6 +9,8 @@ banners, repair `catalog.xml` files and clear the thumbnail cache from a browser
 > The web interface is available in **French and English**. Issues and pull requests (including new
 > translations) are welcome.
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20the%20project-ffdd00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nolipro)
+
 ![NextPVR Artwork Portal showing the library and the artwork details panel with replace controls](docs/screenshot.jpg)
 
 ## Self-hosted only
@@ -278,3 +280,8 @@ docs/screenshot.jpg  demo screenshot used in the README
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Support
+
+If you find this project useful, you can support its development on
+[Buy Me a Coffee](https://buymeacoffee.com/nolipro).

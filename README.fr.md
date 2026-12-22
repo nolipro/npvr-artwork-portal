@@ -7,6 +7,8 @@ un navigateur.
 
 [English README](README.md)
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support%20the%20project-ffdd00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/nolipro)
+
 ![Portail Artwork NextPVR montrant la bibliothèque et le panneau de détail avec les boutons de remplacement](docs/screenshot.jpg)
 
 ## Auto-hébergement uniquement
@@ -287,3 +289,8 @@ docs/screenshot.jpg  capture d’écran de démonstration du README
 ## Licence
 
 MIT — voir [LICENSE](LICENSE).
+
+## Soutenir le projet
+
+Si vous trouvez ce projet utile, vous pouvez soutenir son développement sur
+[Buy Me a Coffee](https://buymeacoffee.com/nolipro).
